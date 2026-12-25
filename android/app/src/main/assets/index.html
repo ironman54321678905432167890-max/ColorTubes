@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Color Tubes</title>
+<style>
+  :root {
+    --bg-1: #f4f7fb;
+    --bg-2: #e7eef8;
+    --surface: #ffffff;
+    --surface-2: #f1f5fb;
+    --text: #1c2434;
+    --muted: #5d6b82;
+    --accent: #2f9e44;
+    --accent-dark: #1f7a32;
+    --gold: #f59f00;
+    --gold-dark: #c97f00;
+    --blue: #3b5bdb;
+    --blue-dark: #2842a8;
+    --danger: #e03131;
+    --glass-border: #9fb0cc;
+    --glass-bg: rgba(255,255,255,0.68);
+    --shadow: 0 10px 28px rgba(24,39,75,0.10);
+  }
+  body.theme-midnight {
+    --bg-1: #12172b;
+    --bg-2: #0c1020;
+    --surface: #1b2240;
+    --surface-2: #242d52;
+    --text: #eef2ff;
+    --muted: #9aa7c7;
+    --accent: #37b24d;
+    --accent-dark: #237a33;
+    --gold: #fcc419;
+    --gold-dark: #c99700;
+    --blue: #4c6ef5;
+    --blue-dark: #364fc7;
+    --danger: #ff6b6b;
+    --glass-border: #8fa3cf;
+    --glass-bg: rgba(255,255,255,0.06);
+    --shadow: 0 12px 30px rgba(0,0,0,0.35);
+  }
+  body.theme-studio {
+    --bg-1: #f8f4ee;
+    --bg-2: #ede4d8;
+    --surface: #fffdf9;
+    --surface-2: #f3ece2;
+    --text: #2c2623;
+    --muted: #766b64;
+    --accent: #2b8a3e;
+    --accent-dark: #1d642c;
+    --gold: #d9822b;
+    --gold-dark: #a65f19;
+    --blue: #3d5a80;
+    --blue-dark: #293e58;
+    --danger: #c92a2a;
+    --glass-border: #b8a99a;
+    --glass-bg: rgba(255,253,249,0.72);
+    --shadow: 0 10px 26px rgba(44,38,35,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+  }
+
+  /* Daily Ambient Background Canvas */
+  #ambient {
+    position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; opacity: 0.55;
+  }
+  .amb-item {
+    position: absolute; border-radius: 50%; background: var(--accent); opacity: 0.10;
+    animation: ambFloat linear infinite;
+  }
+  body.no-anim .amb-item { animation: none !important; display: none; }
+  @keyframes ambFloat {
+    0% { transform: translateY(108vh) scale(0.8) rotate(0deg); }
+    100% { transform: translateY(-18vh) scale(1.15) rotate(180deg); }
+  }
+
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+  /* Top Credit Bar */
+  .credit-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; background: var(--surface); border-bottom: 1px solid rgba(128,140,165,0.18);
+    gap: 8px;
+  }
+  .credit-text { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.2px; }
+  .credit-text span { color: var(--text); }
+  .avatar-btn {
+    display: flex; align-items: center; gap: 6px; border: none; background: var(--surface-2);
+    color: var(--text); padding: 4px 10px 4px 4px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: transform 0.16s cubic-bezier(.34,1.56,.64,1);
+  }
+  .avatar-btn:active { transform: scale(0.92); }
+  .avatar-btn img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+
+  /* Screens */
+  .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+  .screen.active { display: flex; }
+
+  /* Home / Duolingo-Style Level Path */
+  .home-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; gap: 8px;
+  }
+  .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .stats-row { display: flex; gap: 6px; align-items: center; }
+  .chip {
+    background: var(--surface); padding: 6px 10px; border-radius: 999px; font-size: 12.5px;
+    font-weight: 800; box-shadow: var(--shadow); display: flex; align-items: center; gap: 4px;
+  }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 12px; border: none; background: var(--surface);
+    color: var(--text); font-size: 17px; box-shadow: var(--shadow); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.18s cubic-bezier(.34,1.56,.64,1);
+  }
+  .icon-btn:active { transform: scale(0.86) rotate(-12deg); }
+
+  #path-scroll {
+    flex: 1; overflow-y: auto; padding: 20px 16px 40px; scroll-behavior: smooth;
+  }
+  .path-wrap {
+    max-width: 380px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 20px;
+  }
+  .checkpoint {
+    width: 100%; text-align: center; font-size: 11px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--muted); padding: 6px 0;
+    border-bottom: 1.5px dashed rgba(128,140,165,0.28);
+  }
+  .node-row { width: 100%; display: flex; justify-content: center; position: relative; }
+  .node-holder { display: flex; flex-direction: column; align-items: center; position: relative; }
+  .tap-pill {
+    background: var(--gold); color: #1b1500; font-size: 11px; font-weight: 900;
+    letter-spacing: 0.5px; padding: 4px 10px; border-radius: 999px; margin-bottom: 6px;
+    box-shadow: 0 3px 0 var(--gold-dark); animation: pillBounce 1.4s ease-in-out infinite;
+  }
+  @keyframes pillBounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
+
+  .level-node {
+    width: 72px; height: 72px; border-radius: 50%; border: none; font-size: 22px; font-weight: 900;
+    color: #fff; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; transition: transform 0.14s cubic-bezier(.34,1.56,.64,1);
+  }
+  .level-node.done {
+    background: var(--accent); box-shadow: 0 6px 0 var(--accent-dark);
+  }
+  .level-node.current {
+    background: var(--gold); color: #1e1800; box-shadow: 0 6px 0 var(--gold-dark);
+    animation: pulseGlow 1.8s ease-in-out infinite;
+  }
+  .level-node.locked {
+    background: var(--surface-2); color: var(--muted); box-shadow: 0 5px 0 rgba(128,140,165,0.25);
+    opacity: 0.72;
+  }
+  .level-node:active:not(.locked) { transform: translateY(4px) scale(0.95); }
+  @keyframes pulseGlow {
+    0%,100% { box-shadow: 0 6px 0 var(--gold-dark), 0 0 0 0 rgba(245,159,0,0.45); }
+    50% { box-shadow: 0 6px 0 var(--gold-dark), 0 0 0 12px rgba(245,159,0,0); }
+  }
+  .node-stars { font-size: 11px; margin-top: 2px; letter-spacing: 1px; }
+  .node-meta { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 5px; }
+
+  .home-footer {
+    padding: 10px 14px 14px; background: var(--surface); border-top: 1px solid rgba(128,140,165,0.18);
+  }
+  .btn-play-main {
+    width: 100%; border: none; border-radius: 16px; padding: 14px; font-size: 16px; font-weight: 900;
+    color: #fff; background: var(--accent); box-shadow: 0 5px 0 var(--accent-dark); cursor: pointer;
+    letter-spacing: 0.4px; position: relative; overflow: hidden;
+    transition: transform 0.14s cubic-bezier(.34,1.56,.64,1);
+  }
+  .btn-play-main::after {
+    content: ""; position: absolute; top: 0; left: -100%; width: 55%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent);
+    animation: sheen 2.8s infinite;
+  }
+  @keyframes sheen { 0%{left:-100%;} 45%,100%{left:160%;} }
+  .btn-play-main:active { transform: translateY(3px) scale(0.98); box-shadow: 0 2px 0 var(--accent-dark); }
+
+  /* Game Screen */
+  .game-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; gap: 8px;
+  }
+  .lvl-badge {
+    flex: 1; text-align: center; background: var(--surface); border-radius: 14px;
+    padding: 7px 10px; box-shadow: var(--shadow);
+  }
+  .lvl-badge .t1 { font-size: 16px; font-weight: 900; }
+  .lvl-badge .t2 { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+  #board {
+    flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+    gap: 18px 12px; padding: 14px 10px; overflow-y: auto;
+  }
+  .tube {
+    width: 60px; height: 222px; border: 3px solid var(--glass-border); border-top: none;
+    border-radius: 0 0 30px 30px; padding: 6px 4px; position: relative;
+    display: flex; flex-direction: column-reverse; gap: 4px;
+    background: var(--glass-bg);
+    box-shadow: inset 6px 0 12px rgba(255,255,255,0.22), 0 8px 18px rgba(0,0,0,0.08);
+    transition: transform 0.18s cubic-bezier(.34,1.56,.64,1), border-color 0.18s, box-shadow 0.18s;
+  }
+  .tube.compact { width: 52px; height: 196px; border-radius: 0 0 26px 26px; }
+  .tube::before {
+    content: ""; position: absolute; top: -4px; left: -6px; right: -6px; height: 8px;
+    border-radius: 999px; border: 2px solid var(--glass-border); background: var(--surface);
+    opacity: 0.9;
+  }
+  .tube.sel {
+    transform: translateY(-16px) scale(1.03); border-color: var(--gold);
+    box-shadow: 0 12px 24px rgba(245,159,0,0.28);
+  }
+  .tube.hint-from { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(47,158,68,0.35); animation: hintPulse 0.9s infinite; }
+  .tube.hint-to { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(59,91,219,0.35); animation: hintPulse 0.9s infinite; }
+  @keyframes hintPulse { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-6px);} }
+  .tube.shake { animation: tubeShake 0.34s ease; }
+  @keyframes tubeShake {
+    0%,100%{transform:translateX(0);} 20%{transform:translateX(-6px);} 40%{transform:translateX(6px);}
+    60%{transform:translateX(-4px);} 80%{transform:translateX(4px);}
+  }
+  .tube.complete { border-color: var(--accent); box-shadow: 0 0 18px rgba(47,158,68,0.38); }
+  .tube.complete::after {
+    content: "✓"; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #fff; font-size: 11px; font-weight: 900;
+    width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  .ball {
+    width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; margin: 0 auto;
+    display: flex; align-items: center; justify-content: center; font-weight: 900;
+    color: rgba(255,255,255,0.92); text-shadow: 0 1px 2px rgba(0,0,0,0.35); font-size: 16px;
+    box-shadow: inset -4px -5px 8px rgba(0,0,0,0.28), inset 3px 3px 6px rgba(255,255,255,0.35);
+    transition: transform 0.2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .tube.compact .ball { width: 38px; height: 38px; font-size: 13px; }
+  .ball.pop-in { animation: ballDrop 0.28s cubic-bezier(.22,1.2,.36,1); }
+  @keyframes ballDrop { 0%{transform:translateY(-36px) scale(0.82); opacity:0.6;} 100%{transform:translateY(0) scale(1); opacity:1;} }
+
+  .game-footer {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    padding: 10px 12px 14px; background: var(--surface); border-top: 1px solid rgba(128,140,165,0.18);
+  }
+  .act-btn {
+    border: none; border-radius: 14px; padding: 10px 6px; color: #fff; font-weight: 800; font-size: 12px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    transition: transform 0.14s cubic-bezier(.34,1.56,.64,1);
+  }
+  .act-btn .ico { font-size: 16px; display: inline-block; }
+  .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .act-undo { background: var(--blue); box-shadow: 0 4px 0 var(--blue-dark); }
+  .act-restart { background: #495057; box-shadow: 0 4px 0 #2b3035; }
+  .act-extra { background: var(--accent); box-shadow: 0 4px 0 var(--accent-dark); }
+  .act-hint { background: var(--gold); color: #1f1800; box-shadow: 0 4px 0 var(--gold-dark); }
+
+  /* Unique per-button animations */
+  .anim-undo .ico { animation: spinBack 0.35s ease; }
+  @keyframes spinBack { 0%{transform:rotate(0);} 50%{transform:rotate(-140deg) scale(1.15);} 100%{transform:rotate(-360deg);} }
+  .anim-restart .ico { animation: spinFwd 0.42s ease; }
+  @keyframes spinFwd { 0%{transform:rotate(0);} 100%{transform:rotate(360deg) scale(1.1);} }
+  .anim-extra { animation: popUp 0.34s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes popUp { 0%{transform:scale(1);} 45%{transform:translateY(-6px) scale(1.08);} 100%{transform:scale(1);} }
+  .anim-hint { animation: beacon 0.45s ease; }
+  @keyframes beacon { 0%{box-shadow:0 4px 0 var(--gold-dark), 0 0 0 0 rgba(245,159,0,0.65);} 100%{box-shadow:0 4px 0 var(--gold-dark), 0 0 0 14px rgba(245,159,0,0);} }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(10,14,26,0.65); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-bg.show { display: flex; }
+  .modal-card {
+    background: var(--surface); color: var(--text); border-radius: 22px; padding: 22px 20px;
+    width: min(92vw, 350px); max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.32);
+    text-align: center; animation: cardIn 0.24s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes cardIn { 0%{transform:scale(0.88) translateY(16px); opacity:0;} 100%{transform:scale(1) translateY(0); opacity:1;} }
+  .modal-card h2 { font-size: 24px; font-weight: 900; margin-bottom: 6px; }
+  .modal-card p.sub { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; line-height: 1.45; }
+
+  .creator-photo {
+    width: 108px; height: 108px; border-radius: 50%; object-fit: cover;
+    border: 4px solid var(--accent); box-shadow: 0 8px 20px rgba(47,158,68,0.25); margin-bottom: 10px;
+  }
+  .badge-pill {
+    display: inline-block; background: var(--surface-2); color: var(--accent);
+    font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .feedback-box {
+    background: var(--surface-2); border-radius: 14px; padding: 12px; margin: 12px 0; text-align: left;
+  }
+  .feedback-box .ftitle { font-size: 12px; font-weight: 800; margin-bottom: 4px; color: var(--text); }
+  .feedback-box .fdesc { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+  .phone-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .phone-num { font-size: 16px; font-weight: 900; letter-spacing: 0.4px; color: var(--text); }
+  .mini-btn {
+    border: none; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 800;
+    cursor: pointer; background: var(--blue); color: #fff; text-decoration: none;
+  }
+  .mini-btn.wa { background: #25d366; color: #0c2614; }
+
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 0; border-bottom: 1px solid rgba(128,140,165,0.18); text-align: left;
+  }
+  .setting-row label { font-size: 13.5px; font-weight: 700; }
+  .seg { display: flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button {
+    border: none; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 800;
+    padding: 5px 8px; border-radius: 8px; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+  .btn-full {
+    width: 100%; border: none; border-radius: 14px; padding: 12px; font-size: 15px; font-weight: 800;
+    cursor: pointer; margin-top: 10px; background: var(--accent); color: #fff; box-shadow: 0 4px 0 var(--accent-dark);
+  }
+  .btn-full.secondary { background: var(--surface-2); color: var(--text); box-shadow: none; }
+  .btn-full.danger { background: var(--danger); color: #fff; box-shadow: 0 4px 0 #a61e1e; }
+
+  .win-stars { font-size: 36px; margin: 8px 0; letter-spacing: 4px; }
+  .toast {
+    position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+    background: #1c2434; color: #fff; font-size: 12.5px; font-weight: 700;
+    padding: 8px 14px; border-radius: 999px; z-index: 90; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="ambient"></div>
+
+<div id="app">
+  <div class="credit-bar">
+    <div class="credit-text">This game was created by <span>Shivam Kumar</span></div>
+    <button class="avatar-btn" onclick="openModal('creatorModal'); haptic('click');">
+      <img src="creator.jpg" alt="Shivam Kumar" onerror="this.style.display='none'">
+      Creator
+    </button>
+  </div>
+
+  <!-- HOME / DUOLINGO-STYLE PATH -->
+  <section id="homeScreen" class="screen active">
+    <div class="home-header">
+      <div class="brand">
+        <h1>Color Tubes</h1>
+        <p id="dailyThemeLabel">Daily Motif</p>
+      </div>
+      <div class="stats-row">
+        <div class="chip">🪙 <span id="homeCoins">0</span></div>
+        <div class="chip">⭐ <span id="homeStars">0</span></div>
+        <button class="icon-btn" onclick="openModal('settingsModal'); haptic('click');" aria-label="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div id="path-scroll">
+      <div class="path-wrap" id="pathWrap"></div>
+    </div>
+
+    <div class="home-footer">
+      <button class="btn-play-main" id="playCurrentBtn" onclick="startCurrentLevel()">TAP TO PLAY • LEVEL 1</button>
+    </div>
+  </section>
+
+  <!-- GAMEPLAY SCREEN -->
+  <section id="gameScreen" class="screen">
+    <div class="game-header">
+      <button class="icon-btn" onclick="goHome(); haptic('click');" aria-label="Back to Levels">←</button>
+      <div class="lvl-badge">
+        <div class="t1" id="lvlTitle">Level 1</div>
+        <div class="t2" id="movesLabel">Moves: 0</div>
+      </div>
+      <button class="icon-btn" onclick="openModal('settingsModal'); haptic('click');" aria-label="Settings">⚙️</button>
+    </div>
+
+    <div id="board"></div>
+
+    <div class="game-footer">
+      <button class="act-btn act-undo" id="undoBtn" onclick="undo()">
+        <span class="ico">↩</span><span id="undoTxt">Undo (5)</span>
+      </button>
+      <button class="act-btn act-restart" id="restartBtn" onclick="restart()">
+        <span class="ico">↻</span><span>Restart</span>
+      </button>
+      <button class="act-btn act-extra" id="extraBtn" onclick="addTube()">
+        <span class="ico">＋</span><span id="extraTxt">Tube (2)</span>
+      </button>
+      <button class="act-btn act-hint" id="hintBtn" onclick="useHint()">
+        <span class="ico">💡</span><span id="hintTxt">Hint</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- CREATOR PROFILE MODAL -->
+<div class="modal-bg" id="creatorModal" onclick="if(event.target===this) closeModal('creatorModal')">
+  <div class="modal-card">
+    <img class="creator-photo" src="creator.jpg" alt="Shivam Kumar" onerror="this.style.display='none'">
+    <h2>Shivam Kumar</h2>
+    <div class="badge-pill">Designer &amp; Creator</div>
+    <p class="sub">
+      Thank you for playing <strong>Color Tubes</strong>!<br>
+      This game was created by <strong>Shivam Kumar</strong> with care, smooth animations, smart multi-ball pouring, and tactile haptics.
+    </p>
+
+    <div class="feedback-box">
+      <div class="ftitle">Feedback &amp; Suggestions</div>
+      <div class="fdesc">Have any feedback about this game or ideas on what can be developed next? Send a message to:</div>
+      <div class="phone-row">
+        <span class="phone-num">6202913409</span>
+        <div style="display:flex; gap:6px;">
+          <button class="mini-btn" onclick="copyPhone()">Copy</button>
+          <a class="mini-btn wa" href="https://wa.me/916202913409?text=Hi%20Shivam%2C%20I%20have%20feedback%20for%20Color%20Tubes%3A%20">WhatsApp</a>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-full secondary" onclick="closeModal('creatorModal'); haptic('tick');">Close</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeModal('settingsModal')">
+  <div class="modal-card">
+    <h2>Settings</h2>
+    <p class="sub">Customize sound, haptics, visuals, and accessibility.</p>
+
+    <div class="setting-row">
+      <label>Sound Effects</label>
+      <div class="seg">
+        <button id="sndOn" onclick="setPref('sound', true)">On</button>
+        <button id="sndOff" onclick="setPref('sound', false)">Off</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label>Haptics</label>
+      <div class="seg">
+        <button id="hapOff" onclick="setPref('haptics', 'off')">Off</button>
+        <button id="hapSub" onclick="setPref('haptics', 'subtle')">Subtle</button>
+        <button id="hapStr" onclick="setPref('haptics', 'strong')">Strong</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label>Animations</label>
+      <div class="seg">
+        <button id="aniOn" onclick="setPref('anim', true)">On</button>
+        <button id="aniOff" onclick="setPref('anim', false)">Off</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label>Colorblind Symbols</label>
+      <div class="seg">
+        <button id="cbOn" onclick="setPref('colorblind', true)">On</button>
+        <button id="cbOff" onclick="setPref('colorblind', false)">Off</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label>Theme</label>
+      <div class="seg">
+        <button id="thDay" onclick="setPref('theme', 'daylight')">Day</button>
+        <button id="thMid" onclick="setPref('theme', 'midnight')">Dark</button>
+        <button id="thStu" onclick="setPref('theme', 'studio')">Warm</button>
+      </div>
+    </div>
+
+    <button class="btn-full danger" onclick="confirmReset()">Reset All Progress</button>
+    <button class="btn-full secondary" onclick="closeModal('settingsModal'); haptic('tick');">Done</button>
+  </div>
+</div>
+
+<!-- WIN MODAL -->
+<div class="modal-bg" id="winModal">
+  <div class="modal-card">
+    <h2>Level Complete!</h2>
+    <div class="win-stars" id="winStars">★★★</div>
+    <p class="sub" id="winStats">Solved in 0 moves • +25 coins</p>
+    <button class="btn-full" onclick="nextLevel()">Next Level</button>
+    <button class="btn-full secondary" onclick="closeModal('winModal'); goHome();">Level Path</button>
+  </div>
+</div>
+
+<!-- DEADLOCK MODAL -->
+<div class="modal-bg" id="deadlockModal">
+  <div class="modal-card">
+    <h2>No Moves Left</h2>
+    <p class="sub">You are stuck! Use Undo, add an extra tube, or restart this level.</p>
+    <button class="btn-full" id="dlUndo" onclick="closeModal('deadlockModal'); undo();">Undo Last Move</button>
+    <button class="btn-full secondary" id="dlExtra" onclick="closeModal('deadlockModal'); addTube();">+ Add Extra Tube</button>
+    <button class="btn-full secondary" onclick="closeModal('deadlockModal'); restart();">Restart Level</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const COLORS = [
+    '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#7048e8',
+    '#d6336c', '#0b7285', '#5c940d', '#f59f00', '#495057'
+  ];
+  const SYMBOLS = ['●', '▲', '■', '◆', '★', '♥', '✚', '✖', '⬟', '◈'];
+  const CAP = 4;
+  const UNDO_MAX = 5;
+  const EXTRA_MAX = 2;
+  const TOTAL_PATH_LEVELS = 60;
+
+  const DAILY_MOTIFS = [
+    { name: 'Morning Bubbles', color: '#2f9e44', count: 14 },
+    { name: 'Golden Drift', color: '#f59f00', count: 12 },
+    { name: 'Harbor Mist', color: '#1971c2', count: 15 },
+    { name: 'Rose Petal Breeze', color: '#d6336c', count: 12 },
+    { name: 'Violet Orbit', color: '#7048e8', count: 13 },
+    { name: 'Teal Horizon', color: '#0b7285', count: 14 },
+    { name: 'Studio Shimmer', color: '#e8590c', count: 12 }
+  ];
+
+  // Saved State
+  const defaultState = {
+    unlockedLevel: 1,
+    coins: 50,
+    stars: {},      // { "1": 3 }
+    bestMoves: {},  // { "1": 12 }
+    prefs: {
+      sound: true,
+      haptics: 'subtle',
+      anim: true,
+      colorblind: false,
+      theme: 'daylight'
+    }
+  };
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem('colortubes_v2');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          prefs: { ...defaultState.prefs, ...(parsed.prefs || {}) }
+        };
+      }
+      // Migrate old single-level save
+      const oldLv = parseInt(localStorage.getItem('level') || '1', 10);
+      if (oldLv > 1) defaultState.unlockedLevel = oldLv;
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+  function saveState() {
+    try { localStorage.setItem('colortubes_v2', JSON.stringify(state)); } catch (e) {}
+  }
+
+  // Audio Synthesizer (zero external files)
+  let audioCtx = null;
+  function getAudio() {
+    if (!state.prefs.sound) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playTone(freq, dur = 0.08, type = 'sine', vol = 0.08, slide = 0) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), ctx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  }
+  function sfx(name) {
+    if (name === 'select') playTone(520, 0.06, 'triangle', 0.07, 90);
+    else if (name === 'pour') { playTone(380, 0.09, 'sine', 0.08, 180); setTimeout(() => playTone(560, 0.08, 'sine', 0.06, 90), 55); }
+    else if (name === 'complete') { playTone(523, 0.1, 'triangle', 0.09); setTimeout(() => playTone(659, 0.12, 'triangle', 0.09), 70); }
+    else if (name === 'error') playTone(165, 0.14, 'sawtooth', 0.06, -45);
+    else if (name === 'undo') playTone(440, 0.1, 'sine', 0.07, -140);
+    else if (name === 'win') {
+      [523, 659, 784, 1046].forEach((f, idx) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.09), idx * 90));
+    }
+  }
+
+  // Native Android Haptics Bridge + Web fallback
+  function haptic(type) {
+    const mode = state.prefs.haptics;
+    if (mode === 'off') return;
+    try {
+      if (window.AndroidHaptics && window.AndroidHaptics.vibrate) {
+        window.AndroidHaptics.vibrate(type, mode);
+        return;
+      }
+      if (navigator.vibrate) {
+        const mult = mode === 'strong' ? 1.5 : 0.8;
+        if (type === 'tick') navigator.vibrate(Math.round(12 * mult));
+        else if (type === 'click') navigator.vibrate(Math.round(22 * mult));
+        else if (type === 'pour') navigator.vibrate([16, 28, 16]);
+        else if (type === 'complete') navigator.vibrate([24, 36, 40]);
+        else if (type === 'error') navigator.vibrate([32, 40, 32]);
+        else if (type === 'win') navigator.vibrate([25, 40, 35, 40, 60]);
+      }
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._toastT);
+    window._toastT = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function copyPhone() {
+    const num = '6202913409';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(num).then(() => showToast('Number copied: ' + num));
+    } else {
+      showToast('Feedback number: ' + num);
+    }
+    haptic('click');
+  }
+
+  // Preferences & Daily Motif
+  function applyPrefs() {
+    document.body.classList.remove('theme-midnight', 'theme-studio', 'no-anim');
+    if (state.prefs.theme === 'midnight') document.body.classList.add('theme-midnight');
+    if (state.prefs.theme === 'studio') document.body.classList.add('theme-studio');
+    if (!state.prefs.anim) document.body.classList.add('no-anim');
+
+    const map = [
+      ['sndOn', state.prefs.sound], ['sndOff', !state.prefs.sound],
+      ['hapOff', state.prefs.haptics === 'off'], ['hapSub', state.prefs.haptics === 'subtle'], ['hapStr', state.prefs.haptics === 'strong'],
+      ['aniOn', state.prefs.anim], ['aniOff', !state.prefs.anim],
+      ['cbOn', state.prefs.colorblind], ['cbOff', !state.prefs.colorblind],
+      ['thDay', state.prefs.theme === 'daylight'], ['thMid', state.prefs.theme === 'midnight'], ['thStu', state.prefs.theme === 'studio']
+    ];
+    map.forEach(([id, active]) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('active', active);
+    });
+  }
+  function setPref(k, v) {
+    state.prefs[k] = v;
+    saveState();
+    applyPrefs();
+    renderBoard();
+    haptic('tick');
+  }
+
+  function setupDailyAmbient() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((now - start) / 86400000);
+    const motif = DAILY_MOTIFS[dayOfYear % DAILY_MOTIFS.length];
+    document.getElementById('dailyThemeLabel').textContent = 'Today: ' + motif.name;
+    const amb = document.getElementById('ambient');
+    amb.innerHTML = '';
+    for (let i = 0; i < motif.count; i++) {
+      const d = document.createElement('div');
+      d.className = 'amb-item';
+      const size = 18 + (i * 11) % 48;
+      d.style.width = size + 'px';
+      d.style.height = size + 'px';
+      d.style.left = ((i * 29) % 100) + '%';
+      d.style.background = motif.color;
+      d.style.animationDuration = (12 + (i % 7) * 3) + 's';
+      d.style.animationDelay = (-i * 1.4) + 's';
+      amb.appendChild(d);
+    }
+  }
+
+  // Modals & Navigation
+  function openModal(id) { document.getElementById(id).classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+  window.handleAndroidBack = function() {
+    const openModals = Array.from(document.querySelectorAll('.modal-bg.show'));
+    if (openModals.length) {
+      openModals[openModals.length - 1].classList.remove('show');
+      return true;
+    }
+    if (document.getElementById('gameScreen').classList.contains('active')) {
+      goHome();
+      return true;
+    }
+    return false;
+  };
+
+  function goHome() {
+    document.getElementById('gameScreen').classList.remove('active');
+    document.getElementById('homeScreen').classList.add('active');
+    renderPath();
+  }
+  function startCurrentLevel() {
+    haptic('click');
+    sfx('select');
+    loadLevel(state.unlockedLevel);
+  }
+
+  function confirmReset() {
+    if (confirm('Reset all unlocked levels, stars, and coins?')) {
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      applyPrefs();
+      closeModal('settingsModal');
+      goHome();
+      showToast('Progress reset');
+    }
+  }
+
+  // Duolingo-Style Level Path Renderer
+  function renderPath() {
+    const totalStars = Object.values(state.stars).reduce((a, b) => a + b, 0);
+    document.getElementById('homeCoins').textContent = state.coins;
+    document.getElementById('homeStars').textContent = totalStars;
+    document.getElementById('playCurrentBtn').textContent = 'TAP TO PLAY • LEVEL ' + state.unlockedLevel;
+
+    const wrap = document.getElementById('pathWrap');
+    wrap.innerHTML = '';
+    const offsets = [0, 56, 78, 56, 0, -56, -78, -56];
+    let currentEl = null;
+
+    const maxLv = Math.max(TOTAL_PATH_LEVELS, state.unlockedLevel + 10);
+    for (let lv = 1; lv <= maxLv; lv++) {
+      if (lv === 1 || (lv - 1) % 10 === 0) {
+        const cp = document.createElement('div');
+        cp.className = 'checkpoint';
+        const sec = Math.floor((lv - 1) / 10) + 1;
+        cp.textContent = 'Stage ' + sec + ' • Levels ' + lv + '–' + (lv + 9);
+        wrap.appendChild(cp);
+      }
+
+      const row = document.createElement('div');
+      row.className = 'node-row';
+      const holder = document.createElement('div');
+      holder.className = 'node-holder';
+      holder.style.transform = 'translateX(' + offsets[(lv - 1) % offsets.length] + 'px)';
+
+      const isDone = lv < state.unlockedLevel || !!state.stars[lv];
+      const isCurrent = lv === state.unlockedLevel;
+      const isLocked = lv > state.unlockedLevel;
+
+      if (isCurrent) {
+        const pill = document.createElement('div');
+        pill.className = 'tap-pill';
+        pill.textContent = 'TAP TO PLAY';
+        holder.appendChild(pill);
+      }
+
+      const btn = document.createElement('button');
+      btn.className = 'level-node ' + (isCurrent ? 'current' : isDone ? 'done' : 'locked');
+      btn.innerHTML = isLocked ? '🔒' : ('<span>' + lv + '</span>');
+      if (isDone && state.stars[lv]) {
+        const st = document.createElement('div');
+        st.className = 'node-stars';
+        st.textContent = '★'.repeat(state.stars[lv]) + '☆'.repeat(3 - state.stars[lv]);
+        btn.appendChild(st);
+      }
+      if (!isLocked) {
+        btn.onclick = () => { haptic('click'); sfx('select'); loadLevel(lv); };
+      } else {
+        btn.onclick = () => { haptic('error'); showToast('Complete Level ' + (lv - 1) + ' first'); };
+      }
+      holder.appendChild(btn);
+
+      if (isDone && state.bestMoves[lv]) {
+        const meta = document.createElement('div');
+        meta.className = 'node-meta';
+        meta.textContent = 'Best: ' + state.bestMoves[lv] + ' moves';
+        holder.appendChild(meta);
+      }
+
+      row.appendChild(holder);
+      wrap.appendChild(row);
+      if (isCurrent) currentEl = row;
+    }
+
+    if (currentEl) {
+      setTimeout(() => {
+        currentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
+    }
+  }
+
+  // Gameplay Core
+  let level = 1, tubes = [], history = [], undoLeft = UNDO_MAX, extraLeft = EXTRA_MAX;
+  let sel = -1, won = false, moves = 0, hintPair = null, lastMovedTo = -1;
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function isTubeComplete(t) {
+    return t.length === CAP && t.every(x => x === t[0]);
+  }
+
+  function makeLevel(lv) {
+    const n = Math.min(3 + Math.floor((lv - 1) / 3), COLORS.length);
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const r = rng(lv * 9973 + 7 + attempt * 131);
+      let balls = [];
+      for (let c = 0; c < n; c++) for (let k = 0; k < CAP; k++) balls.push(c);
+      for (let i = balls.length - 1; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        [balls[i], balls[j]] = [balls[j], balls[i]];
+      }
+      const t = [];
+      for (let i = 0; i < n; i++) t.push(balls.slice(i * CAP, i * CAP + CAP));
+      // Reject if any tube starts already solved
+      if (t.some(isTubeComplete)) continue;
+      t.push([]); t.push([]);
+      return t;
+    }
+    const fallback = [];
+    for (let c = 0; c < n; c++) fallback.push([c, (c + 1) % n, c, (c + 1) % n]);
+    fallback.push([]); fallback.push([]);
+    return fallback;
+  }
+
+  function loadLevel(lv) {
+    level = lv;
+    tubes = makeLevel(lv);
+    history = [];
+    undoLeft = UNDO_MAX;
+    extraLeft = EXTRA_MAX;
+    sel = -1;
+    won = false;
+    moves = 0;
+    hintPair = null;
+    lastMovedTo = -1;
+
+    document.getElementById('homeScreen').classList.remove('active');
+    document.getElementById('gameScreen').classList.add('active');
+    document.getElementById('lvlTitle').textContent = 'Level ' + lv;
+    closeModal('winModal');
+    closeModal('deadlockModal');
+    renderBoard();
+  }
+
+  function topRunCount(tube) {
+    if (!tube.length) return 0;
+    const color = tube[tube.length - 1];
+    let count = 0;
+    for (let i = tube.length - 1; i >= 0; i--) {
+      if (tube[i] === color) count++;
+      else break;
+    }
+    return count;
+  }
+
+  function canPour(i, j) {
+    if (i === j) return 0;
+    const from = tubes[i], to = tubes[j];
+    if (!from.length || to.length >= CAP) return 0;
+    const topColor = from[from.length - 1];
+    if (to.length > 0 && to[to.length - 1] !== topColor) return 0;
+    return Math.min(topRunCount(from), CAP - to.length);
+  }
+
+  function tap(i) {
+    if (won) return;
+    hintPair = null;
+    if (sel === -1) {
+      if (tubes[i].length && !isTubeComplete(tubes[i])) {
+        sel = i;
+        haptic('tick');
+        sfx('select');
+        renderBoard();
+      }
+      return;
+    }
+    if (sel === i) {
+      sel = -1;
+      haptic('tick');
+      renderBoard();
+      return;
+    }
+
+    const moveCount = canPour(sel, i);
+    if (moveCount > 0) {
+      history.push(JSON.stringify(tubes));
+      for (let k = 0; k < moveCount; k++) {
+        tubes[i].push(tubes[sel].pop());
+      }
+      moves++;
+      lastMovedTo = i;
+      sel = -1;
+      haptic(isTubeComplete(tubes[i]) ? 'complete' : 'pour');
+      sfx(isTubeComplete(tubes[i]) ? 'complete' : 'pour');
+      renderBoard();
+      if (!checkWin()) checkDeadlock();
+    } else {
+      haptic('error');
+      sfx('error');
+      const board = document.getElementById('board');
+      const el = board.children[i];
+      if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+      sel = -1;
+      setTimeout(renderBoard, 220);
+    }
+  }
+
+  function checkWin() {
+    const done = tubes.every(t => t.length === 0 || isTubeComplete(t));
+    if (!done) return false;
+    won = true;
+
+    const parMoves = tubes.filter(t => t.length > 0).length * 4;
+    const earnedStars = moves <= parMoves ? 3 : moves <= parMoves + 8 ? 2 : 1;
+    const prevStars = state.stars[level] || 0;
+    if (earnedStars > prevStars) state.stars[level] = earnedStars;
+    if (!state.bestMoves[level] || moves < state.bestMoves[level]) state.bestMoves[level] = moves;
+    if (level >= state.unlockedLevel) state.unlockedLevel = level + 1;
+    const rewardCoins = 15 + earnedStars * 10;
+    state.coins += rewardCoins;
+    saveState();
+
+    document.getElementById('winStars').textContent = '★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+    document.getElementById('winStats').textContent = 'Solved in ' + moves + ' moves • +' + rewardCoins + ' coins';
+    haptic('win');
+    sfx('win');
+    setTimeout(() => openModal('winModal'), 240);
+    return true;
+  }
+
+  function findHintMove() {
+    // Prefer moves that pour onto matching color and aren't pointless full-to-empty transfers
+    let best = null;
+    for (let i = 0; i < tubes.length; i++) {
+      if (isTubeComplete(tubes[i]) || !tubes[i].length) continue;
+      const run = topRunCount(tubes[i]);
+      const allSame = run === tubes[i].length;
+      for (let j = 0; j < tubes.length; j++) {
+        const cnt = canPour(i, j);
+        if (cnt <= 0) continue;
+        if (allSame && tubes[j].length === 0) continue;
+        const score = (tubes[j].length > 0 ? 10 : 1) + cnt * 2;
+        if (!best || score > best.score) best = { from: i, to: j, score };
+      }
+    }
+    return best;
+  }
+
+  function checkDeadlock() {
+    if (findHintMove()) return;
+    document.getElementById('dlUndo').disabled = undoLeft <= 0 || history.length === 0;
+    document.getElementById('dlExtra').disabled = extraLeft <= 0;
+    openModal('deadlockModal');
+  }
+
+  function pulseBtn(id, cls) {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.classList.remove(cls);
+    void b.offsetWidth;
+    b.classList.add(cls);
+  }
+
+  function undo() {
+    if (won || undoLeft <= 0 || history.length === 0) return;
+    tubes = JSON.parse(history.pop());
+    undoLeft--;
+    sel = -1;
+    hintPair = null;
+    lastMovedTo = -1;
+    pulseBtn('undoBtn', 'anim-undo');
+    haptic('click');
+    sfx('undo');
+    renderBoard();
+  }
+
+  function addTube() {
+    if (won || extraLeft <= 0) return;
+    extraLeft--;
+    tubes.push([]);
+    sel = -1;
+    hintPair = null;
+    pulseBtn('extraBtn', 'anim-extra');
+    haptic('click');
+    sfx('select');
+    renderBoard();
+  }
+
+  function useHint() {
+    if (won) return;
+    pulseBtn('hintBtn', 'anim-hint');
+    const move = findHintMove();
+    if (!move) {
+      haptic('error');
+      showToast('No helpful move found — try Undo or + Tube');
+      return;
+    }
+    if (state.coins >= 10) {
+      state.coins -= 10;
+      saveState();
+      hintPair = move;
+      haptic('click');
+      sfx('select');
+      renderBoard();
+      showToast('Move highlighted (-10 coins)');
+    } else {
+      haptic('error');
+      showToast('Need 10 coins for a hint');
+    }
+  }
+
+  function restart() {
+    pulseBtn('restartBtn', 'anim-restart');
+    haptic('click');
+    sfx('select');
+    loadLevel(level);
+  }
+
+  function nextLevel() {
+    haptic('click');
+    loadLevel(level + 1);
+  }
+
+  function renderBoard() {
+    document.getElementById('movesLabel').textContent = 'Moves: ' + moves + ' • 🪙 ' + state.coins;
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    const compact = tubes.length > 8;
+
+    tubes.forEach((t, i) => {
+      const d = document.createElement('div');
+      let cls = 'tube';
+      if (compact) cls += ' compact';
+      if (sel === i) cls += ' sel';
+      if (isTubeComplete(t)) cls += ' complete';
+      if (hintPair && hintPair.from === i) cls += ' hint-from';
+      if (hintPair && hintPair.to === i) cls += ' hint-to';
+      d.className = cls;
+      d.onclick = () => tap(i);
+
+      t.forEach((c, idx) => {
+        const b = document.createElement('div');
+        b.className = 'ball' + (i === lastMovedTo && idx >= t.length - 1 ? ' pop-in' : '');
+        b.style.background = 'radial-gradient(circle at 34% 28%, rgba(255,255,255,0.65) 0 14%, ' + COLORS[c] + ' 58%)';
+        if (state.prefs.colorblind) b.textContent = SYMBOLS[c];
+        d.appendChild(b);
+      });
+      board.appendChild(d);
+    });
+
+    document.getElementById('undoTxt').textContent = 'Undo (' + undoLeft + ')';
+    document.getElementById('undoBtn').disabled = undoLeft <= 0 || history.length === 0;
+    document.getElementById('extraTxt').textContent = 'Tube (' + extraLeft + ')';
+    document.getElementById('extraBtn').disabled = extraLeft <= 0;
+    document.getElementById('hintTxt').textContent = 'Hint (10)';
+    lastMovedTo = -1;
+  }
+
+  // Boot
+  applyPrefs();
+  setupDailyAmbient();
+  renderPath();
+</script>
+</body>
+</html>
