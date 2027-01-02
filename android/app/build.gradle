@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing: CI writes the keystore to disk and sets these variables.
+// Local builds without them still work (Android debug key is used).
+def keystorePath = System.getenv('KEYSTORE_PATH')
+
+android {
+    namespace 'com.example.colortubes'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.example.colortubes"
+        minSdk 21
+        targetSdk 34
+        // GitHub sets GITHUB_RUN_NUMBER, so every build is newer than the last one
+        // and installs over it without losing progress.
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName "1.1"
+    }
+
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

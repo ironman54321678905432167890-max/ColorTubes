@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Color Tubes by Shivam</title>
+<style>
+  :root {
+    --bg-0: #070b18;
+    --bg-1: #0d1530;
+    --ink: #eaf2ff;
+    --muted: #8fa6cf;
+    --glass: rgba(255, 255, 255, 0.07);
+    --glass-2: rgba(255, 255, 255, 0.12);
+    --line: rgba(140, 180, 255, 0.22);
+    --accent: #46f08c;
+    --gold: #ffd454;
+    --cyan: #7cc8ff;
+    --danger: #ff6b7a;
+    --ball-glow: rgba(255, 255, 255, 0.35);
+    --radius: 18px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(120% 80% at 50% 0%, #17244a 0%, var(--bg-1) 40%, var(--bg-0) 100%);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  p { margin: 0; }
+
+  /* Decorative background ------------------------------------------------ */
+  .lab-bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .lab-floor {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 30%; z-index: 0; pointer-events: none;
+    background: linear-gradient(to top, rgba(124, 200, 255, 0.07), transparent);
+  }
+  .amb-orb {
+    position: absolute; border-radius: 50%; opacity: 0.22;
+    background: radial-gradient(circle at 35% 35%, #ffffff55, transparent 70%);
+    animation: orbFloat linear infinite;
+  }
+  @keyframes orbFloat {
+    from { transform: translateY(110vh); }
+    to { transform: translateY(-20vh); }
+  }
+
+  /* App shell ------------------------------------------------------------ */
+  #app {
+    position: relative; z-index: 1; height: 100%;
+    display: flex; flex-direction: column;
+    max-width: 520px; margin: 0 auto;
+    padding: calc(10px + var(--safe-top)) 12px calc(8px + var(--safe-bottom));
+  }
+
+  .top-bar { display: flex; align-items: center; gap: 8px; }
+  .creator-chip {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px;
+    border-radius: 999px; background: var(--glass); border: 1px solid var(--line);
+    text-align: left; min-width: 0;
+  }
+  .badge-ico {
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: #062015; font-weight: 900; font-size: 14px; flex: none;
+  }
+  .ctext { display: flex; flex-direction: column; min-width: 0; }
+  .ctext small { font-size: 8px; letter-spacing: 1.2px; color: var(--muted); }
+  .ctext b { font-size: 11px; white-space: nowrap; }
+
+  .level-pill {
+    flex: 1; text-align: center; padding: 6px 10px; border-radius: 16px;
+    background: var(--glass); border: 1px solid var(--line);
+  }
+  .lv-num { font-weight: 900; font-size: 13px; letter-spacing: 1px; }
+  .lv-stars { font-size: 11px; color: var(--gold); letter-spacing: 2px; }
+
+  .stats-right { display: flex; align-items: center; gap: 6px; }
+  .stat-box {
+    padding: 7px 10px; border-radius: 999px; font-weight: 800; font-size: 13px;
+    background: var(--glass); border: 1px solid var(--line);
+  }
+  .icon-sq {
+    width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--glass); border: 1px solid var(--line); font-size: 16px;
+  }
+
+  /* Screens -------------------------------------------------------------- */
+  .screen { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* Home ----------------------------------------------------------------- */
+  #pathScroll { flex: 1; overflow-y: auto; padding: 8px 2px 16px; -webkit-overflow-scrolling: touch; }
+  .hero-banner {
+    display: flex; gap: 12px; align-items: center; padding: 14px; margin-bottom: 12px;
+    border-radius: var(--radius); background: linear-gradient(135deg, var(--glass-2), var(--glass));
+    border: 1px solid var(--line);
+  }
+  .hero-banner img { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; }
+  .hero-banner h1 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: 0.3px; }
+  .hero-banner p { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .daily-card {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; margin-bottom: 14px;
+    border-radius: var(--radius); text-align: left;
+    background: linear-gradient(120deg, #3b2a08, #1f1604); border: 1px solid rgba(255, 212, 84, 0.45);
+  }
+  .daily-card b { display: block; font-size: 13px; letter-spacing: 0.8px; color: var(--gold); }
+  .daily-card small { display: block; font-size: 11px; color: #e9d9a8; margin-top: 2px; }
+  .dc-ico { font-size: 24px; }
+  .dc-go { margin-left: auto; font-size: 18px; color: var(--gold); }
+
+  .path-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .stage-label {
+    margin: 14px 0 6px; font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--muted); align-self: stretch; text-align: center;
+  }
+  .node-row { display: flex; justify-content: center; width: 100%; }
+  .node-holder { position: relative; transition: transform 0.3s; }
+  .tap-pill {
+    position: absolute; left: 50%; top: -24px; transform: translateX(-50%); white-space: nowrap;
+    font-size: 9px; font-weight: 900; letter-spacing: 1px; padding: 3px 8px; border-radius: 999px;
+    background: var(--accent); color: #062015;
+  }
+  .lvl-node {
+    width: 62px; height: 62px; border-radius: 50%; margin: 6px 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 16px;
+    background: var(--glass); border: 2px solid var(--line);
+  }
+  .lvl-node.done { border-color: rgba(70, 240, 140, 0.6); }
+  .lvl-node.current {
+    border-color: var(--accent); box-shadow: 0 0 0 4px rgba(70, 240, 140, 0.18), 0 0 22px rgba(70, 240, 140, 0.35);
+  }
+  .lvl-node.locked { opacity: 0.45; font-size: 15px; }
+  .node-stars { font-size: 8px; color: var(--gold); letter-spacing: 1px; margin-top: -2px; }
+
+  /* Game screen ---------------------------------------------------------- */
+  .moves-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; margin: 4px 0 6px; }
+  .moves-badge {
+    padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+    background: var(--glass); border: 1px solid var(--line); white-space: nowrap;
+  }
+  .pause-btn { padding: 6px 12px; font-size: 12px; }
+  .pause-btn:active { transform: scale(0.93); }
+
+  .board-wrap {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative;
+    padding: 6px 4px 10px; border-radius: 22px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+    border: 1px solid var(--line);
+  }
+  .tubes-row-label {
+    text-align: center; font-size: 9px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); margin: 6px 0 2px;
+  }
+  .tubes-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px 10px; padding: 6px 0; }
+  .extra-row { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 8px; }
+
+  .tube-slot { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .tube-slot.is-sel .tube { transform: translateY(-16px); }
+  .tube {
+    position: relative; width: 58px; height: 206px; padding: 8px 6px 10px;
+    display: flex; flex-direction: column-reverse; align-items: center; gap: 4px;
+    border: 2px solid rgba(190, 215, 255, 0.35); border-top: none;
+    border-radius: 6px 6px 28px 28px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    transition: transform 0.22s ease, border-color 0.2s;
+    cursor: pointer;
+  }
+  .tube.compact { width: 48px; height: 176px; padding: 6px 5px 8px; gap: 3px; }
+  .tube-shadow {
+    width: 60px; height: 8px; margin-top: 4px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0,0,0,0.45), transparent);
+  }
+  .tube.complete { border-color: rgba(70, 240, 140, 0.75); }
+  .tube.hint-from { border-color: var(--accent) !important; }
+  .tube.hint-to { border-color: var(--gold) !important; }
+  .tube.shake { animation: tubeShake 0.32s ease; }
+  @keyframes tubeShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .done-tick {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: #062015; font-size: 12px; font-weight: 900;
+  }
+  .tube .shine {
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.45) 50%, transparent 65%);
+    background-size: 260% 100%; animation: shineSweep 2.4s linear infinite;
+  }
+  @keyframes shineSweep { 0% { background-position: 140% 0; } 100% { background-position: -40% 0; } }
+  .rm-btn {
+    position: absolute; top: -8px; right: -6px; z-index: 6; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--danger); color: #fff; font-weight: 900; font-size: 14px; line-height: 1;
+  }
+
+  .ball {
+    position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%;
+    box-shadow:
+      inset -6px -7px 12px rgba(0,0,0,0.55),
+      inset 4px 5px 9px rgba(255,255,255,0.45),
+      0 0 14px var(--ball-glow);
+    font-size: 14px; color: rgba(0,0,0,0.6); font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tube.compact .ball { width: 36px; height: 36px; }
+  .ball .glint {
+    position: absolute; width: 14px; height: 14px; top: 3px; right: 4px;
+    background: #fff; opacity: 0; pointer-events: none;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    animation: glintTw 1.9s ease-in-out infinite; animation-delay: var(--d, 0s);
+  }
+  @keyframes glintTw {
+    0%, 100% { opacity: 0; transform: scale(0.2); }
+    40% { opacity: 1; transform: scale(1.2); }
+    60% { opacity: 0.9; transform: scale(1); }
+  }
+
+  .flying-ball {
+    position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; border-radius: 50%; will-change: transform;
+  }
+
+  .action-bar {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px;
+  }
+  .act-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px;
+    border-radius: 14px; background: var(--glass); border: 1px solid var(--line);
+    font-size: 9px; font-weight: 900; letter-spacing: 0.3px; text-align: center; min-width: 0;
+  }
+  .act-btn .ico { font-size: 16px; line-height: 1; }
+  .act-btn:active:not(:disabled) { transform: scale(0.95); }
+  .act-btn.leave { color: var(--muted); }
+  .act-btn.extra { border-color: rgba(124, 200, 255, 0.45); }
+  .act-btn.hint { border-color: rgba(255, 212, 84, 0.45); }
+  .anim-undo .ico { animation: spinBack 0.34s ease; }
+  .anim-restart .ico { animation: spinFwd 0.38s ease; }
+  .anim-extra, .anim-hint { animation: popUp 0.3s ease; }
+  @keyframes spinBack { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+  @keyframes spinFwd { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+  @keyframes popUp { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+  .hint-bubble {
+    position: fixed; left: 50%; bottom: 140px; transform: translate(-50%, 10px); z-index: 70;
+    padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    background: rgba(8, 14, 30, 0.92); border: 1px solid var(--gold); color: var(--gold);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+    white-space: nowrap;
+  }
+  .hint-bubble.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Bottom dock ---------------------------------------------------------- */
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; padding: 6px;
+    border-radius: 22px; background: rgba(8, 14, 30, 0.7); border: 1px solid var(--line);
+    background-color: rgba(8, 14, 30, 0.92);
+  }
+  .nav-item {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 7px 2px; border-radius: 16px; font-size: 9px; font-weight: 800; letter-spacing: 0.3px; color: var(--muted);
+  }
+  .nav-item.active { color: var(--ink); background: var(--glass-2); }
+  .nico { font-size: 17px; line-height: 1; }
+  .nav-badge {
+    position: absolute; top: 2px; right: 6px; font-size: 7px; font-weight: 900; padding: 1px 4px;
+    border-radius: 6px; background: var(--gold); color: #1d1503;
+  }
+  .nav-creator img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+
+  /* Modals --------------------------------------------------------------- */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(3, 6, 14, 0.72);
+  }
+  .modal-bg.show { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; padding: 20px 18px;
+    border-radius: 24px; text-align: center; background: linear-gradient(180deg, #17224a, #0d1530);
+    border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    animation: cardPop 0.22s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes cardPop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-card h2 { margin: 0 0 8px; font-size: 19px; font-weight: 900; letter-spacing: 0.3px; }
+  .modal-card .sub { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 6px 0 12px; }
+  .btn-full {
+    display: block; width: 100%; padding: 12px; margin-top: 8px; border-radius: 14px;
+    font-weight: 900; font-size: 13px; letter-spacing: 0.5px;
+    background: var(--accent); color: #062015;
+  }
+  .btn-full.gold { background: var(--gold); color: #1d1503; }
+  .btn-full.secondary { background: var(--glass); color: var(--ink); border: 1px solid var(--line); }
+  .mini-btn {
+    padding: 7px 12px; border-radius: 10px; font-size: 11px; font-weight: 900;
+    background: var(--glass-2); border: 1px solid var(--line);
+  }
+  .mini-btn.gold { background: var(--gold); color: #1d1503; border-color: transparent; }
+  .mini-btn.green { background: var(--accent); color: #062015; border-color: transparent; }
+  .mini-btn.wa { background: #25d366; color: #062015; border-color: transparent; }
+  .role-pill {
+    display: inline-block; font-size: 9px; font-weight: 900; letter-spacing: 1.4px; padding: 4px 10px;
+    border-radius: 999px; background: var(--accent); color: #062015; margin-bottom: 8px;
+  }
+  .creator-avatar-lg { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+  .feedback-box {
+    margin-top: 10px; padding: 12px; border-radius: 16px; text-align: left; background: var(--glass); border: 1px solid var(--line);
+  }
+  .feedback-box h4 { margin: 0 0 4px; font-size: 13px; }
+  .feedback-box p { font-size: 11px; color: var(--muted); }
+  .phone-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .phone-num { font-weight: 900; font-size: 15px; letter-spacing: 1px; }
+
+  .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .shop-card {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: 16px;
+    background: var(--glass); border: 1px solid var(--line);
+  }
+  .shop-card.equipped { border-color: var(--accent); }
+  .sname { font-size: 11px; font-weight: 800; }
+
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; text-align: left;
+  }
+  .seg { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .seg button { padding: 7px 10px; font-size: 11px; font-weight: 800; background: var(--glass); }
+  .seg button.active { background: var(--accent); color: #062015; }
+
+  .stat-row {
+    display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px;
+    border-bottom: 1px solid var(--line); font-size: 12.5px; font-weight: 700; text-align: left;
+  }
+  .ach-row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; font-size: 12.5px; font-weight: 800; text-align: left; }
+  .ach-row.locked { opacity: 0.45; }
+  .ach-ico { width: 26px; text-align: center; font-size: 18px; }
+  .ach-row small { display: block; color: var(--muted); font-weight: 600; font-size: 11px; margin-top: 1px; }
+
+  .backup-box {
+    width: 100%; height: 120px; margin: 6px 0 4px; padding: 8px; resize: none;
+    background: rgba(8, 16, 30, 0.85); color: var(--ink); font-size: 11px; font-family: monospace;
+    border: 1px solid var(--line); border-radius: 12px; text-align: left;
+  }
+  .tut-list { text-align: left; font-size: 12.5px; line-height: 1.55; color: #dbe8ff; margin: 6px 0 10px; padding-left: 18px; }
+  .tut-list li { margin-bottom: 6px; }
+  .win-extra { font-size: 12px; color: #cfe3ff; margin: 4px 0 6px; white-space: pre-line; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 12px); z-index: 80;
+    max-width: 90vw; padding: 9px 16px; border-radius: 14px; font-size: 12px; font-weight: 800;
+    background: rgba(8, 14, 30, 0.95); border: 1px solid var(--line); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+  /* Small screens --------------------------------------------------------- */
+  @media (max-height: 640px) {
+    .tube { height: 170px; }
+    .tube.compact { height: 146px; }
+    .ball { width: 34px; height: 34px; }
+    .tube.compact .ball { width: 30px; height: 30px; }
+  }
+  /* v6.1: glass test tubes and faceted gem balls (matches the reference art) */
+  .tubes-row { padding-top: 18px; }
+  .tube {
+    width: 68px; height: 250px; padding: 10px 7px 12px; gap: 5px;
+    border: 2px solid var(--tube-glow, rgba(200,225,255,0.45)); border-top: none;
+    border-radius: 6px 6px 34px 34px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.22), rgba(255,255,255,0.04) 26%, rgba(255,255,255,0.03) 74%, rgba(255,255,255,0.2));
+    box-shadow: inset 0 0 22px rgba(255,255,255,0.08), 0 0 18px var(--tube-glow, rgba(200,225,255,0.35));
+  }
+  .tube::before {
+    content: ''; position: absolute; top: -12px; left: -7px; right: -7px; height: 24px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.06);
+    box-shadow: 0 0 12px var(--tube-glow, rgba(200,225,255,0.35)); pointer-events: none; z-index: 1;
+  }
+  .tube.compact { width: 58px; height: 216px; padding: 8px 6px 10px; gap: 4px; }
+  .tube.compact::before { left: -6px; right: -6px; }
+  .tube.hint-from { border-color: var(--accent) !important; box-shadow: 0 0 26px var(--accent) !important; }
+  .tube.hint-to { border-color: var(--gold) !important; box-shadow: 0 0 26px var(--gold) !important; }
+  .tube-shadow { width: 76px; }
+  .done-tick { top: auto; bottom: -16px; }
+  .ball {
+    width: 52px; height: 52px;
+    box-shadow: inset -6px -7px 12px rgba(0,0,0,0.45), 0 0 16px var(--ball-glow);
+  }
+  .tube.compact .ball { width: 44px; height: 44px; }
+  .ball::before {
+    content: ''; position: absolute; width: 14px; height: 14px; top: 8px; left: 12px; z-index: 2; pointer-events: none;
+    background: #ffffff; filter: drop-shadow(0 0 3px #ffffff);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  .ball::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(from 0deg, rgba(255,255,255,0.38) 0deg, transparent 32deg,
+      rgba(0,0,0,0.22) 60deg, transparent 90deg, rgba(255,255,255,0.28) 120deg, transparent 150deg,
+      rgba(0,0,0,0.2) 180deg, transparent 212deg, rgba(255,255,255,0.32) 240deg, transparent 272deg,
+      rgba(0,0,0,0.18) 300deg, transparent 332deg, rgba(255,255,255,0.38) 360deg);
+    opacity: 0.75;
+  }
+  .ball .glint { display: none; }
+  .tube .shine { animation: none; opacity: 0.6; }
+
+  /* v6.2 smoothness: only transform/opacity animate; no blend modes or blur on moving layers */
+  .tube, .tube-slot, .ball { backface-visibility: hidden; }
+  .board-wrap { contain: layout paint; }
+  .tubes-row { contain: layout; }
+  @media (prefers-reduced-motion: reduce) {
+    .amb-orb, .ball .glint, .done-tick { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="lab-bg" id="labBg"></div>
+<div class="lab-floor"></div>
+
+<div id="app">
+  <header class="top-bar">
+    <button class="creator-chip" id="creatorChip">
+      <span class="badge-ico">✓</span>
+      <span class="ctext"><small>CREATED BY</small><b>SHIVAM KUMAR</b></span>
+    </button>
+    <div class="level-pill">
+      <div class="lv-num" id="topLevelLabel">LEVEL 1</div>
+      <div class="lv-stars" id="topStarsLabel">☆☆☆</div>
+    </div>
+    <div class="stats-right">
+      <div class="stat-box">🪙 <span id="coinCount">120</span></div>
+      <button class="icon-sq" id="settingsBtn" aria-label="Settings">⚙</button>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <section id="homeScreen" class="screen active">
+    <div id="pathScroll">
+      <div class="hero-banner">
+        <img src="app_logo.png" alt="" onerror="this.style.display='none'">
+        <div>
+          <h1>Color Tubes</h1>
+          <p id="dailyMotifText">Sort the colors. Fill every tube.</p>
+        </div>
+      </div>
+      <button class="daily-card" id="dailyCard">
+        <span class="dc-ico">📅</span>
+        <span>
+          <b>DAILY PUZZLE</b>
+          <small id="dailySub">New puzzle every day</small>
+        </span>
+        <span class="dc-go" id="dailyGo">▶</span>
+      </button>
+      <div class="path-wrap" id="pathWrap"></div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameScreen" class="screen">
+    <div class="moves-strip">
+      <span class="moves-badge" id="movesText">MOVES: 0</span>
+      <span class="moves-badge" id="timeText">⏱ 00:00</span>
+      <span class="moves-badge" id="hintsUsedBadge">FREE HINTS: 2 LEFT</span>
+      <button class="moves-badge pause-btn" id="pauseBtn" aria-label="Pause">❚❚</button>
+    </div>
+
+    <div class="board-wrap" id="boardWrap">
+      <div class="tubes-row-label">Main tubes</div>
+      <div class="tubes-row" id="mainRow"></div>
+      <div class="tubes-row-label" id="extraLabel" style="display:none;">Extra tubes</div>
+      <div class="tubes-row extra-row" id="extraRow" style="display:none;"></div>
+    </div>
+
+    <div class="action-bar">
+      <button class="act-btn" id="undoBtn"><span class="ico">↩</span><span id="undoTxt">UNDO (5)</span></button>
+      <button class="act-btn" id="restartBtn"><span class="ico">↻</span><span>RESTART</span></button>
+      <button class="act-btn leave" id="leaveBtn"><span class="ico">⌂</span><span>LEAVE</span></button>
+      <button class="act-btn extra" id="extraBtn"><span class="ico">＋</span><span id="extraTxt">TUBE (2)</span></button>
+      <button class="act-btn hint" id="hintBtn"><span class="ico">💡</span><span id="hintTxt">HINT (2)</span></button>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="nav-item" id="navPowerups"><span class="nico">⚡</span><span>BOOST</span></button>
+    <button class="nav-item" id="navShop"><span class="nav-badge">NEW</span><span class="nico">🛒</span><span>SHOP</span></button>
+    <button class="nav-item active" id="navLevels"><span class="nico">🗺</span><span>LEVELS</span></button>
+    <button class="nav-item" id="navStats"><span class="nico">🏅</span><span>STATS</span></button>
+    <button class="nav-item nav-creator" id="navCreator"><img src="creator.jpg" alt="" onerror="this.style.display='none'"><span>CREATOR</span></button>
+  </nav>
+</div>
+
+<!-- CREATOR -->
+<div class="modal-bg" id="creatorModal">
+  <div class="modal-card">
+    <img class="creator-avatar-lg" src="creator.jpg" alt="Shivam Kumar" onerror="this.style.display='none'">
+    <h2 style="margin-top:10px;">Shivam Kumar</h2>
+    <span class="role-pill">DESIGNER &amp; CREATOR</span>
+    <p class="sub">Color Tubes is made by Shivam Kumar.</p>
+    <div class="feedback-box">
+      <h4>Feedback &amp; ideas</h4>
+      <p>Send feedback or ideas for what to build next:</p>
+      <div class="phone-row">
+        <span class="phone-num">6202913409</span>
+        <div style="display:flex; gap:6px;">
+          <button class="mini-btn" id="copyPhoneBtn">Copy</button>
+          <button class="mini-btn wa" id="waBtn">WhatsApp</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn-full secondary" data-close="creatorModal">Close</button>
+  </div>
+</div>
+
+<!-- CHEAT WARNING -->
+<div class="modal-bg" id="cheatModal">
+  <div class="modal-card">
+    <h2>Free hints are over</h2>
+    <p class="sub"><span id="cheatMsg">You already used your free hints on this level.</span><br>Showing another hint now costs your clean-solve bonus.</p>
+    <button class="btn-full gold" id="cheatOk">Show hint anyway</button>
+    <button class="btn-full secondary" id="cheatNo">I'll solve it myself</button>
+  </div>
+</div>
+
+<!-- SHOP -->
+<div class="modal-bg" id="shopModal">
+  <div class="modal-card">
+    <h2>Tube Skins</h2>
+    <p class="sub">Spend coins on new looks for your tubes.</p>
+    <div class="shop-grid" id="shopGrid"></div>
+    <button class="btn-full secondary" data-close="shopModal">Close</button>
+  </div>
+</div>
+
+<!-- BOOST -->
+<div class="modal-bg" id="powerupsModal">
+  <div class="modal-card">
+    <h2>Boosts</h2>
+    <p class="sub">Use these while a level is open.</p>
+    <div class="shop-grid">
+      <div class="shop-card">
+        <div style="font-size:26px;">↩</div>
+        <div class="sname">+3 Undos</div>
+        <button class="mini-btn gold" id="buyUndo">40 🪙</button>
+      </div>
+      <div class="shop-card">
+        <div style="font-size:26px;">🧪</div>
+        <div class="sname">+1 Extra tube</div>
+        <button class="mini-btn gold" id="buyTube">60 🪙</button>
+      </div>
+    </div>
+    <button class="btn-full secondary" data-close="powerupsModal">Close</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="modal-bg" id="statsModal">
+  <div class="modal-card">
+    <h2>Your stats</h2>
+    <p class="sub">Saved on this phone.</p>
+    <div id="statsBody"></div>
+    <button class="btn-full secondary" data-close="statsModal">Close</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal-card">
+    <h2>Settings</h2>
+    <div class="setting-row"><span>Sound</span>
+      <div class="seg"><button data-pref="sound" data-val="true">On</button><button data-pref="sound" data-val="false">Off</button></div>
+    </div>
+    <div class="setting-row"><span>Haptics</span>
+      <div class="seg"><button data-pref="haptics" data-val="off">Off</button><button data-pref="haptics" data-val="subtle">Subtle</button><button data-pref="haptics" data-val="strong">Strong</button></div>
+    </div>
+    <div class="setting-row"><span>Colorblind symbols</span>
+      <div class="seg"><button data-pref="colorblind" data-val="true">On</button><button data-pref="colorblind" data-val="false">Off</button></div>
+    </div>
+    <div class="setting-row"><span>How to play</span><button class="mini-btn" id="howBtn">Open</button></div>
+    <div class="setting-row"><span>Backup / restore</span><button class="mini-btn" id="backupBtn">Open</button></div>
+    <div class="setting-row"><span>Reset progress</span><button class="mini-btn" id="resetBtn" style="background:var(--danger);color:#fff;border-color:transparent;">Reset</button></div>
+    <button class="btn-full secondary" data-close="settingsModal">Done</button>
+  </div>
+</div>
+
+<!-- BACKUP -->
+<div class="modal-bg" id="backupModal">
+  <div class="modal-card">
+    <h2>Backup / restore</h2>
+    <p class="sub">Copy this text and keep it safe. Paste it back here to restore progress.</p>
+    <textarea class="backup-box" id="backupBox" spellcheck="false"></textarea>
+    <button class="btn-full gold" id="copyBackupBtn">Copy backup</button>
+    <button class="btn-full" id="restoreBackupBtn">Restore from text above</button>
+    <button class="btn-full secondary" data-close="backupModal">Close</button>
+  </div>
+</div>
+
+<!-- TUTORIAL -->
+<div class="modal-bg" id="tutorialModal">
+  <div class="modal-card">
+    <h2>How to play</h2>
+    <ul class="tut-list">
+      <li>Tap a tube to pick it up, then tap another tube to pour.</li>
+      <li>Balls stack only on the same color, or into an empty tube.</li>
+      <li>Goal: every tube holds one color.</li>
+      <li>Stuck? Use UNDO, add a TUBE, or ask for a HINT.</li>
+    </ul>
+    <button class="btn-full" id="tutOk">Got it</button>
+  </div>
+</div>
+
+<!-- PAUSE -->
+<div class="modal-bg" id="pauseModal">
+  <div class="modal-card">
+    <h2>Paused</h2>
+    <p class="sub">The timer is stopped.</p>
+    <button class="btn-full" id="resumeBtn">Resume</button>
+    <button class="btn-full secondary" id="pauseRestart">Restart level</button>
+    <button class="btn-full secondary" id="pauseLeave">Leave to levels</button>
+  </div>
+</div>
+
+<!-- WIN -->
+<div class="modal-bg" id="winModal">
+  <div class="modal-card">
+    <h2 id="winTitle">Cleared!</h2>
+    <div style="font-size:34px; color:var(--gold); letter-spacing:4px; margin:6px 0;" id="winStars">★★★</div>
+    <p class="sub" id="winStats">Solved</p>
+    <p class="win-extra" id="winExtra"></p>
+    <button class="btn-full" id="winNext">Next level</button>
+    <button class="btn-full gold" id="winShare">Share result</button>
+    <button class="btn-full secondary" id="winLevels">Level path</button>
+  </div>
+</div>
+
+<canvas id="fxCanvas"></canvas>
+<div class="hint-bubble" id="hintBubble"></div>
+<div class="toast" id="toast"></div>
+
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
